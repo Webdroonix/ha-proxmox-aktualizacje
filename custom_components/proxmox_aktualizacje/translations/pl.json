@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Proxmox – aktualizacje",
-        "description": "Adres serwera Proxmox VE (np. 192.168.1.27). Home Assistant połączy się przez SSH kluczem, który może uruchomić tylko skrypt aktualizacji.",
+        "description": "Adres serwera Proxmox VE (np. 192.168.1.100). Home Assistant połączy się przez SSH kluczem, który może uruchomić tylko skrypt aktualizacji.",
         "data": {
           "host": "Adres Proxmoxa",
           "port": "Port SSH",
