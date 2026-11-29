@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Proxmox – aktualizacje",
+        "description": "Adres serwera Proxmox VE (np. 192.168.1.27). Home Assistant połączy się przez SSH kluczem, który może uruchomić tylko skrypt aktualizacji.",
+        "data": {
+          "host": "Adres Proxmoxa",
+          "port": "Port SSH",
+          "user": "Użytkownik"
+        }
+      },
+      "klucz": {
+        "title": "Wklej jedno polecenie w Proxmoxie",
+        "description": "Otwórz Proxmox (https://{host}:8006) → wybierz serwer → **Shell** i wklej:\n\n```\n{polecenie}\n```\n\nGdy pojawi się `GOTOWE`, kliknij **Zatwierdź**.\n\nKlucz pozwala uruchomić wyłącznie `/usr/local/bin/ha-pve` (sprawdź / zainstaluj / postęp / restart) – nie daje dostępu do konsoli."
+      }
+    },
+    "error": {
+      "cannot_connect": "Nie udało się połączyć – sprawdź, czy polecenie zakończyło się napisem GOTOWE i czy port SSH jest otwarty."
+    },
+    "abort": {
+      "already_configured": "Ten Proxmox jest już dodany."
+    }
+  }
+}

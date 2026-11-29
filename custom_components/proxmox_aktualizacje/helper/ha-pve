@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Pomocnik dla Home Assistant (integracja proxmox_aktualizacje).
+Uruchamiany WYŁĄCZNIE przez klucz SSH HA (authorized_keys: command="/usr/local/bin/ha-pve",restrict).
+Polecenia: check | upgrade | status | reboot  – wynik zawsze w JSON."""
+import glob, json, os, re, subprocess, sys
+
+LOG = "/var/log/ha-pve-upgrade.log"
+PID = "/run/ha-pve-upgrade.pid"
+ENV = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C")
+
+
+def out(d):
+    print(json.dumps(d))
+    sys.exit(0)
+
+
+def running():
+    try:
+        os.kill(int(open(PID).read().strip()), 0)
+        return True
+    except Exception:
+        return False
+
+
+def sh(*a):
+    return subprocess.run(list(a), capture_output=True, text=True, env=ENV).stdout.strip()
+
+
+cmd = (os.environ.get("SSH_ORIGINAL_COMMAND") or " ".join(sys.argv[1:]) or "check").split()[0]
+
+if cmd == "check":
+    if not running():
+        subprocess.run(["apt-get", "update", "-qq"], capture_output=True, env=ENV)
+    pk = []
+    for line in sh("apt", "list", "--upgradable").splitlines()[1:]:
+        m = re.match(r"^([^/]+)/\S+\s+(\S+)\s+\S+\s+\[upgradable from: ([^\]]+)\]", line)
+        if m:
+            pk.append({"name": m[1], "new": m[2], "old": m[3]})
+    pve = [p for p in pk if re.match(r"^(pve|proxmox|qemu-server|libpve|lxc-pve|corosync|ceph|spiceterm|novnc-pve|pve-)", p["name"])]
+    cur = sh("dpkg-query", "-W", "-f=${Version}", "pve-manager")
+    cand = next((p["new"] for p in pk if p["name"] == "pve-manager"), cur)
+    kernels = sorted((k.replace("/boot/vmlinuz-", "") for k in glob.glob("/boot/vmlinuz-*")),
+                     key=lambda v: [int(x) if x.isdigit() else x for x in re.split(r"[.-]", v)])
+    run_k = os.uname().release
+    reboot = os.path.exists("/var/run/reboot-required") or (bool(kernels) and kernels[-1] != run_k)
+    out({"count": len(pk), "pve_count": len(pve), "installed": cur, "latest": cand, "packages": pk[:200],
+         "kernel_running": run_k, "kernel_newest": kernels[-1] if kernels else run_k, "reboot_required": reboot,
+         "upgrading": running(), "hostname": os.uname().nodename})
+
+elif cmd == "upgrade":
+    if running():
+        out({"started": False, "reason": "already_running"})
+    script = ("apt-get update -qq && apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "
+              "dist-upgrade; echo \"HA_EXIT=$?\"")
+    p = subprocess.Popen(["bash", "-c", script], stdout=open(LOG, "w"), stderr=subprocess.STDOUT, env=ENV,
+                         stdin=subprocess.DEVNULL, start_new_session=True)
+    open(PID, "w").write(str(p.pid))
+    out({"started": True})
+
+elif cmd == "status":
+    txt = open(LOG, errors="ignore").read() if os.path.exists(LOG) else ""
+    m = re.search(r"(\d+) upgraded, (\d+) newly installed", txt)
+    total = (int(m[1]) + int(m[2])) if m else 0
+    done = len(re.findall(r"^Setting up ", txt, re.M))
+    ex = re.search(r"HA_EXIT=(\d+)", txt)
+    out({"running": running(), "total": total, "done": done,
+         "progress": (min(99, round(100 * done / total)) if total else (0 if running() else 100)),
+         "exit_code": int(ex[1]) if ex else None, "log": txt.strip().splitlines()[-12:]})
+
+elif cmd == "reboot":
+    subprocess.Popen(["shutdown", "-r", "+1", "Restart zlecony z Home Assistant"], start_new_session=True)
+    out({"reboot": True})
+
+else:
+    out({"error": "unknown_command"})
