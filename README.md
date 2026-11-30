@@ -2,6 +2,10 @@
 
 # 🖥️ Proxmox – aktualizacje (Home Assistant)
 
+[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz) [![Release](https://img.shields.io/github/v/release/Webdroonix/ha-proxmox-aktualizacje)](https://github.com/Webdroonix/ha-proxmox-aktualizacje/releases) [![Validate](https://github.com/Webdroonix/ha-proxmox-aktualizacje/actions/workflows/validate.yml/badge.svg)](https://github.com/Webdroonix/ha-proxmox-aktualizacje/actions/workflows/validate.yml) ![License](https://img.shields.io/github/license/Webdroonix/ha-proxmox-aktualizacje)
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Webdroonix&repository=ha-proxmox-aktualizacje&category=integration)
+
 Sprawdzanie i **instalowanie aktualizacji Proxmox VE z poziomu Home Assistant** – z paskiem postępu, listą pakietów,
 informacją o potrzebnym restarcie i przyciskiem restartu. Wbudowana integracja Proxmox VE tylko *pokazuje*, że są aktualizacje – ta je instaluje.
 
