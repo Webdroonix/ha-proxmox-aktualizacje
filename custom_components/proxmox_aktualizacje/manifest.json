@@ -1,19 +1,19 @@
 {
   "domain": "proxmox_aktualizacje",
-  "name": "Proxmox \u2013 aktualizacje",
+  "name": "Proxmox – aktualizacje",
   "codeowners": [
     "@Webdroonix"
   ],
   "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/Webdroonix/ha-proxmox-aktualizacje",
-  "issue_tracker": "https://github.com/Webdroonix/ha-proxmox-aktualizacje/issues",
   "integration_type": "device",
   "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Webdroonix/ha-proxmox-aktualizacje/issues",
   "requirements": [
     "asyncssh>=2.14"
   ],
-  "version": "1.0.0",
-  "dependencies": [
-    "http"
-  ]
+  "version": "1.0.0"
 }
