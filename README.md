@@ -47,6 +47,15 @@ automation:
           message: "{{ trigger.event.data.wiadomosc }}"
 ```
 
+## Kto dostaje powiadomienie (od 1.1.0)
+
+**Ustawienia → Urządzenia i usługi → Proxmox – aktualizacje → Konfiguruj:**
+
+- **Wyślij na telefony** – wybierz telefony (aplikacja Home Assistant), które mają dostać wiadomość, że aktualizacja się skończyła,
+- **Powiadomienie w HA** – dzwonek w Home Assistant. **Widzą je wszyscy użytkownicy HA** (np. domownicy) – wyłącz, jeśli serwer obchodzi tylko Ciebie.
+
+Domyślnie działa jak wcześniej (dzwonek włączony, bez telefonów). Zdarzenie `proxmox_aktualizacje_zakonczone` jest wysyłane zawsze.
+
 ## Odinstalowanie
 Na Proxmoxie usuń linię z `home-assistant` w `/root/.ssh/authorized_keys` oraz plik `/usr/local/bin/ha-pve`.
 
@@ -56,6 +65,8 @@ Custom integration that checks and installs Proxmox VE updates from Home Assista
 restricted (`command=…,restrict`) to a small helper (`check | upgrade | status | reboot`). Provides an update entity with
 install + progress + release notes, pending-packages and kernel sensors, a reboot-required binary sensor and buttons.
 Reboots are never automatic. Setup: add the integration, paste the one-line command it shows into the Proxmox node shell.
+
+Since 1.1.0 (Configure): send the "update finished" message only to chosen phones and/or turn off the HA notification, which every HA user can see.
 
 ## Licencja / License
 MIT · Nieoficjalna integracja, niezwiązana z Proxmox Server Solutions GmbH.

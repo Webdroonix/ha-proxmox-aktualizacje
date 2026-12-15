@@ -11,7 +11,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import CHECK_HOURS, CONF_HOST, CONF_KEY, CONF_PORT, CONF_USER, DOMAIN
+from .const import CHECK_HOURS, CONF_HOST, CONF_KEY, CONF_NOTIFY_HA, CONF_PHONES, CONF_PORT, CONF_USER, DOMAIN
 from .ssh import PveError, run
 
 _LOGGER = logging.getLogger(__name__)
@@ -62,8 +62,16 @@ class PveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self.data and self.data.get("reboot_required"):
             msg += " – potrzebny restart (nowe jądro). Kliknij „Uruchom ponownie Proxmox”, gdy będzie wygodnie."
         self.hass.bus.async_fire(f"{DOMAIN}_zakonczone", {"ok": ok, "wiadomosc": msg})
-        from homeassistant.components import persistent_notification
-        persistent_notification.async_create(self.hass, msg, title="Proxmox", notification_id=f"{DOMAIN}_koniec")
+        opts = self.entry.options
+        for phone in opts.get(CONF_PHONES, []):  # only the chosen people
+            try:
+                await self.hass.services.async_call("notify", phone, {
+                    "title": "🖥️ Proxmox", "message": msg, "data": {"group": "proxmox", "tag": "proxmox_koniec"}})
+            except Exception as err:  # a removed phone must not break the update flow
+                _LOGGER.warning("Powiadomienie na %s nie wyszło: %s", phone, err)
+        if opts.get(CONF_NOTIFY_HA, True):  # the HA bell is visible to every HA user
+            from homeassistant.components import persistent_notification
+            persistent_notification.async_create(self.hass, msg, title="Proxmox", notification_id=f"{DOMAIN}_koniec")
 
 
 async def async_setup(hass: HomeAssistant, config) -> bool:

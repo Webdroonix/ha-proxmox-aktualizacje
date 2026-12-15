@@ -21,5 +21,17 @@
     "abort": {
       "already_configured": "Already configured."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Update notifications",
+        "description": "Who is told that a Proxmox update finished. The HA notification (bell) is visible to every Home Assistant user – turn it off if only you care about the server.",
+        "data": {
+          "telefony": "Send to phones",
+          "powiadomienie_w_ha": "HA notification (visible to all users)"
+        }
+      }
+    }
   }
 }

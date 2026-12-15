@@ -6,14 +6,21 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
-from .const import CONF_HOST, CONF_KEY, CONF_PORT, CONF_USER, DOMAIN
+from .const import CONF_HOST, CONF_KEY, CONF_NOTIFY_HA, CONF_PHONES, CONF_PORT, CONF_USER, DOMAIN
 from .ssh import PveError, new_key, run
 
 
 class PveFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(entry: config_entries.ConfigEntry) -> config_entries.OptionsFlow:
+        return PveOptions()
 
     def __init__(self) -> None:
         self.data: dict[str, Any] = {}
@@ -61,3 +68,19 @@ class PveFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
         return self.async_show_form(step_id="klucz", data_schema=vol.Schema({}), errors=errors,
                                     description_placeholders={"polecenie": self._command(), "host": self.data[CONF_HOST]})
+
+
+class PveOptions(config_entries.OptionsFlow):
+    """Who is told that an update finished: chosen phones and/or the HA bell (seen by every user)."""
+
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        phones = sorted(s for s in self.hass.services.async_services().get("notify", {}) if s.startswith("mobile_app_"))
+        o = self.config_entry.options
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Optional(CONF_PHONES, default=[p for p in o.get(CONF_PHONES, []) if p in phones]): SelectSelector(SelectSelectorConfig(
+                options=[SelectOptionDict(value=p, label=p.removeprefix("mobile_app_").replace("_", " ")) for p in phones],
+                multiple=True, mode=SelectSelectorMode.LIST)),
+            vol.Optional(CONF_NOTIFY_HA, default=o.get(CONF_NOTIFY_HA, True)): bool,
+        }))
